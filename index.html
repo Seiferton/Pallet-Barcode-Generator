@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>Simple Barcode Generator</title>
+  <title>Pallet Barcode Generator</title>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <style>
     body {
@@ -26,18 +26,28 @@
       font-size: 1rem;
       box-sizing: border-box;
     }
+    small {
+      color: #555;
+    }
     button {
       padding: 0.6rem 1rem;
       font-size: 1rem;
       cursor: pointer;
+      margin-right: 0.5rem;
     }
     #barcode-wrapper {
       display: flex;
-      justify-content: center;
+      flex-direction: column;
       align-items: center;
+      justify-content: center;
       padding: 1rem;
       border: 1px solid #ddd;
       min-height: 150px;
+    }
+    #fullValue {
+      margin-top: 0.5rem;
+      font-family: monospace;
+      font-size: 0.95rem;
     }
     svg {
       width: 100%;
@@ -64,40 +74,82 @@
 </head>
 <body>
   <div id="controls">
-    <h1>Barcode Generator (Code 128)</h1>
-    <label for="inputValue">Value to encode</label>
-    <input id="inputValue" type="text" placeholder="Enter ID or text" />
+    <h1>Pallet Barcode Generator</h1>
+
+    <p>
+      Fixed prefix: <strong>2135PLTSC0171</strong><br />
+      Enter a 5‑digit Pallet ID to generate the full barcode.
+    </p>
+
+    <label for="palletId">Pallet ID (5 digits)</label>
+    <input
+      id="palletId"
+      type="number"
+      inputmode="numeric"
+      pattern="[0-9]*"
+      placeholder="e.g. 00001"
+      maxlength="5"
+    />
+    <small>The full value will be: 2135PLTSC0171#####</small>
+    <br /><br />
     <button id="generateBtn">Generate</button>
     <button id="printBtn">Print</button>
   </div>
 
   <div id="barcode-wrapper">
     <svg id="barcode"></svg>
+    <div id="fullValue"></div>
   </div>
 
   <!-- JsBarcode from CDN -->
   <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.12.3/dist/JsBarcode.all.min.js"></script>
   <script>
+    const PREFIX = "2135PLTSC0171";
+
+    function padPalletId(raw) {
+      let cleaned = raw.replace(/\D/g, "").slice(0, 5);
+      if (!cleaned) return "";
+      return cleaned.padStart(5, "0");
+    }
+
     function generate() {
-      const value = document.getElementById('inputValue').value.trim();
-      if (!value) return;
-      JsBarcode('#barcode', value, {
-        format: 'CODE128',
+      const input = document.getElementById("palletId");
+      const palletRaw = input.value || "";
+      const palletId = padPalletId(palletRaw);
+
+      if (palletId.length !== 5) {
+        alert("Please enter a 5-digit Pallet ID.");
+        return;
+      }
+
+      const fullValue = PREFIX + palletId;
+
+      JsBarcode("#barcode", fullValue, {
+        format: "CODE128",
         displayValue: true,
         fontSize: 18,
         margin: 10,
-        lineColor: '#000000',
+        lineColor: "#000000",
         width: 2,
         height: 80
       });
+
+      document.getElementById("fullValue").textContent =
+        "Full value: " + fullValue;
     }
 
-    document.getElementById('generateBtn').addEventListener('click', generate);
-    document.getElementById('printBtn').addEventListener('click', () => window.print());
+    document.getElementById("generateBtn").addEventListener("click", generate);
+    document.getElementById("printBtn").addEventListener("click", () => window.print());
 
-    // Optional: live update as they type
-    document.getElementById('inputValue').addEventListener('keyup', (e) => {
-      if (e.key === 'Enter') generate();
+    // Enter key triggers generate
+    document.getElementById("palletId").addEventListener("keyup", (e) => {
+      if (e.key === "Enter") generate();
+    });
+
+    // Enforce 5 digits visually as they type
+    document.getElementById("palletId").addEventListener("input", (e) => {
+      const cleaned = e.target.value.replace(/\D/g, "").slice(0, 5);
+      e.target.value = cleaned;
     });
   </script>
 </body>
