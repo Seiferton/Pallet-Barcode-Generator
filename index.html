@@ -49,6 +49,16 @@
       font-family: monospace;
       font-size: 0.95rem;
     }
+    #prefixPreview {
+      font-family: monospace;
+      font-size: 0.9rem;
+      color: #333;
+      background: #f0f0f0;
+      padding: 0.3rem 0.5rem;
+      border-radius: 4px;
+      margin-top: 0.25rem;
+      display: inline-block;
+    }
     svg {
       width: 100%;
       max-width: 400px;
@@ -75,11 +85,24 @@
 <body>
   <div id="controls">
     <h1>Pallet Barcode Generator</h1>
-
     <p>
-      Fixed prefix: <strong>2135PLTSC0171</strong><br />
-      Enter a 5‑digit Pallet ID to generate the full barcode.
+      Fixed base: <strong>2135PLTSC</strong> + your batch number + 5-digit Pallet ID
     </p>
+
+    <label for="batchNum">Batch Number (e.g. 0172)</label>
+    <input
+      id="batchNum"
+      type="text"
+      inputmode="numeric"
+      pattern="[0-9]*"
+      placeholder="e.g. 0172"
+      maxlength="4"
+      value="0172"
+    />
+    <small>This is the number after PLTSC — update it when your wave changes (0171, 0172, 0173, etc.)</small>
+    <br /><br />
+    <div>Current prefix: <span id="prefixPreview">2135PLTSC0172</span></div>
+    <br />
 
     <label for="palletId">Pallet ID (5 digits)</label>
     <input
@@ -90,8 +113,9 @@
       placeholder="e.g. 00001"
       maxlength="5"
     />
-    <small>The full value will be: 2135PLTSC0171#####</small>
+    <small id="previewHint">The full value will be: 2135PLTSC0172#####</small>
     <br /><br />
+
     <button id="generateBtn">Generate</button>
     <button id="printBtn">Print</button>
   </div>
@@ -104,7 +128,23 @@
   <!-- JsBarcode from CDN -->
   <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.12.3/dist/JsBarcode.all.min.js"></script>
   <script>
-    const PREFIX = "2135PLTSC0171";
+    const BASE = "2135PLTSC";
+
+    function getBatchNum() {
+      const raw = document.getElementById("batchNum").value.replace(/\D/g, "").slice(0, 4);
+      return raw.padStart(4, "0");
+    }
+
+    function getPrefix() {
+      return BASE + getBatchNum();
+    }
+
+    function updatePrefixPreview() {
+      const prefix = getPrefix();
+      document.getElementById("prefixPreview").textContent = prefix;
+      document.getElementById("previewHint").textContent =
+        "The full value will be: " + prefix + "#####";
+    }
 
     function padPalletId(raw) {
       let cleaned = raw.replace(/\D/g, "").slice(0, 5);
@@ -116,14 +156,11 @@
       const input = document.getElementById("palletId");
       const palletRaw = input.value || "";
       const palletId = padPalletId(palletRaw);
-
       if (palletId.length !== 5) {
         alert("Please enter a 5-digit Pallet ID.");
         return;
       }
-
-      const fullValue = PREFIX + palletId;
-
+      const fullValue = getPrefix() + palletId;
       JsBarcode("#barcode", fullValue, {
         format: "CODE128",
         displayValue: true,
@@ -133,13 +170,19 @@
         width: 2,
         height: 80
       });
-
       document.getElementById("fullValue").textContent =
         "Full value: " + fullValue;
     }
 
     document.getElementById("generateBtn").addEventListener("click", generate);
     document.getElementById("printBtn").addEventListener("click", () => window.print());
+
+    // Update prefix preview live as batch number changes
+    document.getElementById("batchNum").addEventListener("input", (e) => {
+      const cleaned = e.target.value.replace(/\D/g, "").slice(0, 4);
+      e.target.value = cleaned;
+      updatePrefixPreview();
+    });
 
     // Enter key triggers generate
     document.getElementById("palletId").addEventListener("keyup", (e) => {
@@ -151,6 +194,9 @@
       const cleaned = e.target.value.replace(/\D/g, "").slice(0, 5);
       e.target.value = cleaned;
     });
+
+    // Init preview on load
+    updatePrefixPreview();
   </script>
 </body>
 </html>
